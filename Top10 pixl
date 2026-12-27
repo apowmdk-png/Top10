@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>توب 10 — 3liii</title>
+  <style>
+    :root {
+      --bg: #07111a;
+      --panel: #102030;
+      --panel-2: #162b40;
+      --border: #3a5f7d;
+      --text: #f3f7fb;
+      --muted: #9eb7cc;
+      --accent: #38bdf8;
+      --accent-2: #f59e0b;
+      --good: #22c55e;
+      --bad: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      image-rendering: pixelated;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    #sceneCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      display: block;
+    }
+
+    .wrap {
+      width: min(980px, 94vw);
+      margin: 20px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .pixel-box {
+      background: rgba(12, 24, 36, 0.88);
+      border: 3px solid var(--border);
+      box-shadow: 0 0 0 3px #050a10, inset 0 0 0 2px rgba(255, 255, 255, 0.05);
+      border-radius: 4px;
+    }
+
+    header.pixel-box {
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: 0.5px;
+    }
+
+    .badge {
+      background: var(--accent-2);
+      color: #091018;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 3px;
+      font-size: 0.85rem;
+    }
+
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .hud span {
+      background: var(--panel-2);
+      border: 2px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 3px;
+    }
+
+    .controls {
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    select, input, button {
+      font: inherit;
+      border-radius: 3px;
+      border: 2px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 10px 12px;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 700;
+      background: #1d3c59;
+      transition: transform 0.06s ease, background 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: #275075;
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(2px);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #06131d;
+      border-color: #7dd3fc;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #7dd3fc;
+    }
+
+    .board {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .guess-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .guess-row input {
+      flex: 1 1 240px;
+    }
+
+    .status {
+      min-height: 24px;
+      font-weight: 700;
+      color: var(--accent-2);
+    }
+
+    .status.good { color: var(--good); }
+    .status.bad { color: var(--bad); }
+
+    .slots {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .slot {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      padding: 12px 14px;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .slot.found {
+      border-color: var(--good);
+      background: rgba(34, 197, 94, 0.14);
+    }
+
+    .slot.revealed {
+      border-color: var(--accent-2);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .slot .rank {
+      font-weight: 900;
+      color: var(--accent);
+      min-width: 30px;
+    }
+
+    .slot .answer {
+      flex: 1;
+      font-weight: 700;
+    }
+
+    .slot .hint-text {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--accent-2);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    .slot .pts {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    footer.pixel-box {
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .dev-btn {
+      background: transparent;
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      padding: 6px 12px;
+    }
+
+    dialog {
+      border: 3px solid var(--accent);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 4px;
+      width: min(440px, 92vw);
+      padding: 18px;
+    }
+
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.72);
+    }
+
+    .social-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 2px solid var(--border);
+      padding: 10px 12px;
+      margin: 10px 0;
+      border-radius: 3px;
+    }
+
+    .social-item a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sceneCanvas"></canvas>
+
+  <div class="wrap">
+    <header class="pixel-box">
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 8 8" aria-hidden="true">
+          <rect x="1" y="1" width="6" height="6" fill="#38bdf8" />
+          <rect x="2" y="2" width="4" height="4" fill="#07111a" />
+          <rect x="3" y="3" width="2" height="2" fill="#f59e0b" />
+        </svg>
+        <h1>3liii — توب 10</h1>
+        <span class="badge">مجاني للجميع</span>
+      </div>
+
+      <div class="hud">
+        <span>النقاط: <strong id="scoreEl">0</strong></span>
+        <span>السلسلة: <strong id="streakEl">0</strong></span>
+        <span>الوقت: <strong id="timerEl">120</strong>ث</span>
+        <span>المكشوف: <strong id="foundEl">0/10</strong></span>
+      </div>
+    </header>
+
+    <section class="pixel-box controls">
+      <label>
+        التصنيف
+        <select id="categorySelect"></select>
+      </label>
+
+      <label>
+        الطور
+        <select id="modeSelect">
+          <option value="solo">فردي (120 ثانية)</option>
+          <option value="competitive">تنافسي (90 ثانية)</option>
+          <option value="daily">تحدي اليوم</option>
+        </select>
+      </label>
+
+      <div style="display:flex; gap:8px;">
+        <button id="startBtn" class="primary" style="flex:1;">بدء الجولة</button>
+        <button id="soundBtn" type="button">الصوت: تشغيل</button>
+      </div>
+    </section>
+
+    <main class="pixel-box board">
+      <form id="guessForm" class="guess-row">
+        <input id="guessInput" type="text" placeholder="اكتب إجابتك هنا (مثال: بيتزا، كشري، إيطاليا...)" autocomplete="off" />
+        <button type="submit" class="primary">تخمين</button>
+      </form>
+
+      <div id="statusEl" class="status">اختر تصنيفاً واضغط «بدء الجولة» للبدء.</div>
+
+      <div id="slotsEl" class="slots"></div>
+
+      <div class="actions-row">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="hintBtn" type="button">تلميح (-15 نقطة)</button>
+          <button id="revealBtn" type="button">كشف الباقي</button>
+        </div>
+        <small style="color:var(--muted);">المطابقة تقبل الكلمات المتقاربة والهمزات.</small>
+      </div>
+    </main>
+
+    <footer class="pixel-box">
+      <button id="devBtn" class="dev-btn" type="button">المطور: 3li</button>
+      <span style="color:var(--muted); font-size:0.9rem;">نسخة Pixel Art مستقلة</span>
+    </footer>
+  </div>
+
+  <dialog id="devModal">
+    <h3 style="margin-top:0;">حسابات المطور — 3li</h3>
+
+    <div class="social-item">
+      <div>
+        <div>TikTok</div>
+        <a href="https://www.tiktok.com/@ice_3liiiiii" target="_blank" rel="noopener noreferrer">@ice_3liiiiii</a>
+      </div>
+      <button type="button" data-copy="@ice_3liiiiii">نسخ</button>
+    </div>
+
+    <div class="social-item">
+      <div>
+        <div>X / Twitter</div>
+        <a href="https://x.com/its_3liiii" target="_blank" rel="noopener noreferrer">@its_3liiii</a>
+      </div>
+      <button type="button" data-copy="@its_3liiii">نسخ</button>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+      <button id="closeModalBtn" type="button">إغلاق</button>
+    </div>
+  </dialog>
+
+  <script>
+    const CATEGORIES = [
+      {
+        id: "foods",
+        title: "أفضل 10 أكلات في العالم",
+        items: [
+          { name: "بيتزا", aliases: ["pizza", "البيتزا"], hint: "إيطالية بالجبن والصلصة" },
+          { name: "سوشي", aliases: ["sushi", "السوشي"], hint: "أرز وسمك ياباني" },
+          { name: "برجر", aliases: ["burger", "همبرغر", "البرجر"], hint: "شطيرة لحم شهيرة" },
+          { name: "تاكو", aliases: ["taco", "التاكو"], hint: "مكسيكية في خبز ذرة" },
+          { name: "باستا", aliases: ["pasta", "مكرونة", "معكرونة"], hint: "معجنات إيطالية" },
+          { name: "كبسة", aliases: ["kabsa", "الكبسة"], hint: "أرز وبهارات خليجية" },
+          { name: "رامن", aliases: ["ramen", "الرامن"], hint: "نودلز يابانية في مرق" },
+          { name: "شاورما", aliases: ["shawarma", "الشاورما"], hint: "لحم أو دجاج مشوي على سيخ" },
+          { name: "كاري", aliases: ["curry", "الكاري"], hint: "صلصة توابل هندية" },
+          { name: "فلافل", aliases: ["falafel", "طعمية"], hint: "أقراص حمص مقلية" }
+        ]
+      },
+      {
+        id: "countries",
+        title: "أكثر 10 دول سياحية زيارة",
+        items: [
+          { name: "فرنسا", aliases: ["france"], hint: "برج إيفل" },
+          { name: "إسبانيا", aliases: ["spain", "اسبانيا"], hint: "برشلونة ومدريد" },
+          { name: "الولايات المتحدة", aliases: ["امريكا", "أمريكا", "usa"], hint: "نيويورك وكاليفورنيا" },
+          { name: "الصين", aliases: ["china"], hint: "سور الصين العظيم" },
+          { name: "إيطاليا", aliases: ["italy", "ايطاليا"], hint: "روما والبندقية" },
+          { name: "تركيا", aliases: ["turkey"], hint: "إسطنبول" },
+          { name: "المكسيك", aliases: ["mexico"], hint: "كانكون" },
+          { name: "تايلاند", aliases: ["thailand"], hint: "بانكوك" },
+          { name: "ألمانيا", aliases: ["germany", "المانيا"], hint: "برلين وميونيخ" },
+          { name: "المملكة المتحدة", aliases: ["بريطانيا", "uk", "انجلترا"], hint: "لندن" }
+        ]
+      },
+      {
+        id: "fruits",
+        title: "أشهر 10 فواكه",
+        items: [
+          { name: "مانجو", aliases: ["mango"], hint: "استوائية حلوة" },
+          { name: "تفاح", aliases: ["apple"], hint: "أحمر أو أخضر" },
+          { name: "موز", aliases: ["banana"], hint: "أصفر غني بالبوتاسيوم" },
+          { name: "فراولة", aliases: ["strawberry", "توت ارضي"], hint: "حمراء ببذور خارجية" },
+          { name: "برتقال", aliases: ["orange"], hint: "حمضيات" },
+          { name: "عنب", aliases: ["grapes"], hint: "عناقيد" },
+          { name: "بطيخ", aliases: ["watermelon", "حبحب"], hint: "صيفي كبير" },
+          { name: "أناناس", aliases: ["pineapple", "اناناس"], hint: "تاج أخضر وقشرة خشنة" },
+          { name: "رمان", aliases: ["pomegranate"], hint: "حبات ياقوتية" },
+          { name: "كيوي", aliases: ["kiwi"], hint: "بنية من الخارج خضراء من الداخل" }
+        ]
+      },
+      {
+        id: "sports",
+        title: "أشهر 10 رياضات",
+        items: [
+          { name: "كرة القدم", aliases: ["football", "soccer", "قدم"], hint: "11 لاعباً وكأس العالم" },
+          { name: "كرة السلة", aliases: ["basketball", "سلة"], hint: "NBA" },
+          { name: "الكريكيت", aliases: ["cricket"], hint: "مضرب وكرة" },
+          { name: "التنس", aliases: ["tennis"], hint: "ويمبلدون" },
+          { name: "السباحة", aliases: ["swimming"], hint: "في المسبح" },
+          { name: "كرة الطائرة", aliases: ["volleyball", "طائرة"], hint: "شبكة عالية" },
+          { name: "الملاكمة", aliases: ["boxing"], hint: "حلبة وقفازات" },
+          { name: "الجولف", aliases: ["golf"], hint: "18 حفرة" },
+          { name: "الركض", aliases: ["running", "العاب القوى"], hint: "سباقات السرعة" },
+          { name: "الفورمولا 1", aliases: ["f1", "فورمولا"], hint: "سباق سيارات" }
+        ]
+      },
+      {
+        id: "animals",
+        title: "أسرع 10 حيوانات برية",
+        items: [
+          { name: "الفهد", aliases: ["cheetah", "الشيتا"], hint: "الأسرع على الإطلاق" },
+          { name: "الظبي الأمريكي", aliases: ["pronghorn"], hint: "في أمريكا الشمالية" },
+          { name: "النو الأزرق", aliases: ["wildebeest"], hint: "هجرة السافانا" },
+          { name: "الغزال", aliases: ["gazelle"], hint: "رشيق وسريع" },
+          { name: "الأسد", aliases: ["lion"], hint: "ملك الغابة" },
+          { name: "السلوقي", aliases: ["greyhound"], hint: "كلب سباق" },
+          { name: "الأرنب البري", aliases: ["hare"], hint: "قفزات سريعة" },
+          { name: "الذئب", aliases: ["wolf"], hint: "يعيش في قطعان" },
+          { name: "الحصان", aliases: ["horse"], hint: "سباقات الفروسية" },
+          { name: "النمر", aliases: ["tiger"], hint: "مخطط" }
+        ]
+      },
+      {
+        id: "drinks",
+        title: "أشهر 10 مشروبات يومية",
+        items: [
+          { name: "الماء", aliases: ["water", "موية"], hint: "أساس الحياة" },
+          { name: "الشاي", aliases: ["tea"], hint: "أحمر أو أخضر" },
+          { name: "القهوة", aliases: ["coffee"], hint: "كافيين صباحي" },
+          { name: "الحليب", aliases: ["milk"], hint: "منتج ألبان" },
+          { name: "عصير البرتقال", aliases: ["orange juice"], hint: "فيتامين سي" },
+          { name: "الليمونادة", aliases: ["lemonade", "ليمون"], hint: "منعش وحامض" },
+          { name: "القهوة العربية", aliases: ["arabic coffee", "دلة"], hint: "بالهيل" },
+          { name: "الشوكولاتة الساخنة", aliases: ["hot chocolate"], hint: "شتوية" },
+          { name: "الماتشا", aliases: ["matcha"], hint: "شاي أخضر مطحون" },
+          { name: "الكركديه", aliases: ["hibiscus"], hint: "أحمر" }
+        ]
+      },
+      {
+        id: "tech",
+        title: "أشهر 10 اختراعات تقنية",
+        items: [
+          { name: "الإنترنت", aliases: ["internet", "النت"], hint: "شبكة عالمية" },
+          { name: "الهاتف الذكي", aliases: ["smartphone", "الجوال"], hint: "شاشة لمس" },
+          { name: "الحاسوب", aliases: ["computer", "الكمبيوتر"], hint: "معالج وذاكرة" },
+          { name: "الكهرباء", aliases: ["electricity"], hint: "طاقة" },
+          { name: "المطبعة", aliases: ["printing press"], hint: "نشر الكتب" },
+          { name: "الراديو", aliases: ["radio"], hint: "بث صوتي" },
+          { name: "التلفاز", aliases: ["tv", "television"], hint: "شاشة مرئية" },
+          { name: "GPS", aliases: ["gps", "الملاحة"], hint: "تحديد المواقع" },
+          { name: "الذكاء الاصطناعي", aliases: ["ai", "الذكاء"], hint: "نماذج تعلم" },
+          { name: "البطارية", aliases: ["battery"], hint: "تخزين الطاقة" }
+        ]
+      },
+      {
+        id: "movies",
+        title: "أشهر 10 سلاسل أفلام",
+        items: [
+          { name: "هاري بوتر", aliases: ["harry potter"], hint: "مدرسة السحر" },
+          { name: "حرب النجوم", aliases: ["star wars"], hint: "مجرة بعيدة" },
+          { name: "مارفل", aliases: ["marvel", "المنتقمون", "avengers"], hint: "أبطال خارقون" },
+          { name: "سيد الخواتم", aliases: ["lord of the rings"], hint: "خاتم القوة" },
+          { name: "سرعة وغضب", aliases: ["fast and furious", "fast & furious"], hint: "سباقات سيارات" },
+          { name: "مهمة مستحيلة", aliases: ["mission impossible"], hint: "إيثان هانت" },
+          { name: "الحديقة الجوراسية", aliases: ["jurassic park", "jurassic world"], hint: "ديناصورات" },
+          { name: "جيمس بوند", aliases: ["james bond", "007"], hint: "عميل سري" },
+          { name: "حكاية لعبة", aliases: ["toy story"], hint: "وودي وباز" },
+          { name: "ماتريكس", aliases: ["matrix"], hint: "الحبة الحمراء والزرقاء" }
+        ]
+      },
+      {
+        id: "games",
+        title: "أشهر 10 ألعاب فيديو",
+        items: [
+          { name: "ماينكرافت", aliases: ["minecraft"], hint: "مكعبات وبناء" },
+          { name: "جراند", aliases: ["gta", "قراند", "grand theft auto"], hint: "عالم مفتوح" },
+          { name: "فيفا", aliases: ["fifa", "fc", "ea fc"], hint: "كرة قدم" },
+          { name: "فورتنايت", aliases: ["fortnite"], hint: "باتل رويال" },
+          { name: "روبلوكس", aliases: ["roblox"], hint: "منصة ألعاب" },
+          { name: "كول أوف ديوتي", aliases: ["cod", "call of duty"], hint: "تصويب عسكري" },
+          { name: "ماريو", aliases: ["mario"], hint: "سباك نينتندو" },
+          { name: "زيلدا", aliases: ["zelda"], hint: "مغامرات هايرول" },
+          { name: "بوكيمون", aliases: ["pokemon"], hint: "جمع الوحوش" },
+          { name: "ريزدنت إيفل", aliases: ["resident evil"], hint: "رعب وبقاء" }
+        ]
+      }
+    ];
+
+    const categorySelect = document.getElementById("categorySelect");
+    const modeSelect = document.getElementById("modeSelect");
+    const startBtn = document.getElementById("startBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const guessForm = document.getElementById("guessForm");
+    const guessInput = document.getElementById("guessInput");
+    const statusEl = document.getElementById("statusEl");
+    const slotsEl = document.getElementById("slotsEl");
+    const hintBtn = document.getElementById("hintBtn");
+    const revealBtn = document.getElementById("revealBtn");
+    const scoreEl = document.getElementById("scoreEl");
+    const streakEl = document.getElementById("streakEl");
+    const timerEl = document.getElementById("timerEl");
+    const foundEl = document.getElementById("foundEl");
+
+    const devBtn = document.getElementById("devBtn");
+    const devModal = document.getElementById("devModal");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+
+    let state = {
+      catIndex: 0,
+      mode: "solo",
+      found: [],
+      revealed: [],
+      hints: [],
+      score: 0,
+      streak: 0,
+      timeLeft: 120,
+      active: false,
+      sound: true
+    };
+    let timerId = null;
+    let audioCtx = null;
+
+    function playTone(freq, duration = 0.12) {
+      if (!state.sound) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "square";
+        osc.frequency.value = freq;
+        gain.gain.value = 0.04;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function normalize(str) {
+      return (str || "")
+        .toLowerCase()
+        .trim()
+        .replace(/[إأآا]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/[\u064B-\u065F]/g, "")
+        .replace(/^ال/, "")
+        .replace(/\s+/g, " ");
+    }
+
+    function getDailyIndex() {
+      const d = new Date();
+      const key = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+      return key % CATEGORIES.length;
+    }
+
+    function initSelects() {
+      categorySelect.innerHTML = CATEGORIES.map(
+        (c, i) => `<option value="${i}">${c.title}</option>`
+      ).join("");
+    }
+
+    function getModeTime(mode) {
+      if (mode === "competitive") return 90;
+      if (mode === "daily") return 120;
+      return 120;
+    }
+
+    function renderSlots() {
+      const cat = CATEGORIES[state.catIndex];
+      slotsEl.innerHTML = cat.items.map((item, idx) => {
+        const isFound = state.found.includes(idx);
+        const isRevealed = state.revealed.includes(idx);
+        const showHint = state.hints.includes(idx) && !isFound && !isRevealed;
+        const cls = isFound ? "slot found" : isRevealed ? "slot revealed" : "slot";
+        const label = (isFound || isRevealed) ? item.name : "؟؟؟";
+        const hintHtml = showHint ? `<span class="hint-text">تلميح: ${item.hint}</span>` : "";
+        return `
+          <div class="${cls}">
+            <span class="rank">#${idx + 1}</span>
+            <div class="answer">
+              <span>${label}</span>
+              ${hintHtml}
+            </div>
+            <span class="pts">${isFound ? "+20" : isRevealed ? "مكشوف" : "—"}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateHud() {
+      scoreEl.textContent = state.score;
+      streakEl.textContent = state.streak;
+      timerEl.textContent = state.timeLeft;
+      foundEl.textContent = `${state.found.length}/10`;
+      hintBtn.disabled = !state.active || state.found.length + state.revealed.length >= 10;
+      revealBtn.disabled = !state.active;
+    }
+
+    function setStatus(msg, type = "") {
+      statusEl.textContent = msg;
+      statusEl.className = `status ${type}`.trim();
+    }
+
+    function stopTimer() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function startRound() {
+      stopTimer();
+      state.mode = modeSelect.value;
+      state.catIndex = state.mode === "daily" ? getDailyIndex() : Number(categorySelect.value);
+      categorySelect.value = String(state.catIndex);
+      state.found = [];
+      state.revealed = [];
+      state.hints = [];
+      state.streak = 0;
+      state.timeLeft = getModeTime(state.mode);
+      state.active = true;
+
+      renderSlots();
+      updateHud();
+      setStatus(`بدأت الجولة: ${CATEGORIES[state.catIndex].title}`, "good");
+      guessInput.value = "";
+      guessInput.focus();
+
+      timerId = setInterval(() => {
+        state.timeLeft -= 1;
+        updateHud();
+        if (state.timeLeft <= 0) {
+          stopTimer();
+          state.active = false;
+          revealAll(true);
+          setStatus("انتهى الوقت! تم كشف باقي الإجابات.", "bad");
+        }
+      }, 1000);
+    }
+
+    function revealAll(byTimeout = false) {
+      const cat = CATEGORIES[state.catIndex];
+      cat.items.forEach((_, idx) => {
+        if (!state.found.includes(idx) && !state.revealed.includes(idx)) {
+          state.revealed.push(idx);
+        }
+      });
+      state.active = false;
+      stopTimer();
+      renderSlots();
+      updateHud();
+      if (!byTimeout) setStatus("تم كشف جميع الإجابات المتبقية.");
+    }
+
+    guessForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!state.active) {
+        setStatus("اضغط «بدء الجولة» أولاً.", "bad");
+        return;
+      }
+      const q = normalize(guessInput.value);
+      if (!q) return;
+
+      const cat = CATEGORIES[state.catIndex];
+      const matchIndex = cat.items.findIndex((item, idx) => {
+        if (state.found.includes(idx)) return false;
+        const pool = [item.name, ...(item.aliases || [])].map(normalize);
+        return pool.includes(q);
+      });
+
+      if (matchIndex !== -1) {
+        state.found.push(matchIndex);
+        state.streak += 1;
+        const bonus = state.mode === "competitive" ? 5 : 0;
+        state.score += 20 + bonus + Math.min(state.streak * 2, 10);
+        playTone(660, 0.14);
+        setStatus(`صح! «${cat.items[matchIndex].name}» في المركز #${matchIndex + 1}`, "good");
+        guessInput.value = "";
+        renderSlots();
+        updateHud();
+
+        if (state.found.length === 10) {
+          state.active = false;
+          stopTimer();
+          state.score += state.timeLeft;
+          playTone(880, 0.25);
+          setStatus("مبروك! كشفت التوب 10 بالكامل!", "good");
+        }
+      } else {
+        state.streak = 0;
+        playTone(210, 0.14);
+        setStatus("مو ضمن القائمة أو مكشوفة مسبقاً.", "bad");
+        updateHud();
+      }
+    });
+
+    hintBtn.addEventListener("click", () => {
+      if (!state.active) return;
+      const cat = CATEGORIES[state.catIndex];
+      const candidates = cat.items
+        .map((_, i) => i)
+        .filter((i) => !state.found.includes(i) && !state.revealed.includes(i) && !state.hints.includes(i));
+      if (!candidates.length) {
+        setStatus("لا توجد تلميحات إضافية متاحة.");
+        return;
+      }
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      state.hints.push(pick);
+      state.score = Math.max(0, state.score - 15);
+      playTone(440, 0.1);
+      renderSlots();
+      updateHud();
+      setStatus(`تلميح للمركز #${pick + 1}: ${cat.items[pick].hint}`);
+    });
+
+    revealBtn.addEventListener("click", () => {
+      if (!state.active) return;
+      revealAll(false);
+    });
+
+    startBtn.addEventListener("click", startRound);
+    soundBtn.addEventListener("click", () => {
+      state.sound = !state.sound;
+      soundBtn.textContent = state.sound ? "الصوت: تشغيل" : "الصوت: إيقاف";
+    });
+
+    devBtn.addEventListener("click", () => devModal.showModal());
+    closeModalBtn.addEventListener("click", () => devModal.close());
+
+    document.querySelectorAll("[data-copy]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const text = btn.getAttribute("data-copy");
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "تم النسخ";
+          setTimeout(() => (btn.textContent = "نسخ"), 1400);
+        } catch (_) {}
+      });
+    });
+
+    // Procedural Pixel-Art Desert Night Camping Scene
+    const canvas = document.getElementById("sceneCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function drawScene(t) {
+      const w = 320;
+      const h = 180;
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+
+      // Teal night sky
+      ctx.fillStyle = "#0b2c3d";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#124257";
+      ctx.fillRect(0, 0, w, 65);
+
+      // Stars
+      for (let i = 0; i < 28; i++) {
+        const sx = (i * 47) % w;
+        const sy = (i * 29) % 72;
+        if (Math.sin(t * 0.004 + i) > -0.2) {
+          ctx.fillStyle = i % 3 === 0 ? "#fde68a" : "#e2f1f8";
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+      }
+
+      // Desert dunes
+      ctx.fillStyle = "#1b3a4b";
+      ctx.fillRect(0, 96, w, 84);
+      ctx.fillStyle = "#244b5e";
+      ctx.fillRect(0, 114, w, 66);
+      ctx.fillStyle = "#162d3a";
+      ctx.fillRect(0, 138, w, 42);
+
+      // Camper
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(36, 92, 54, 28);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(42, 98, 16, 10);
+      ctx.fillRect(66, 98, 16, 10);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(46, 118, 10, 6);
+      ctx.fillRect(72, 118, 10, 6);
+
+      // Truck
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(218, 96, 62, 24);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(256, 86, 24, 34);
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillRect(274, 92, 6, 6);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(226, 118, 12, 6);
+      ctx.fillRect(262, 118, 12, 6);
+
+      // Campfire logs & animated flame
+      const fx = 156;
+      const fy = 126;
+      ctx.fillStyle = "#5c3a21";
+      ctx.fillRect(fx - 10, fy, 20, 4);
+      const flicker = Math.floor(Math.sin(t * 0.015) * 4);
+      ctx.fillStyle = "#ea580c";
+      ctx.fillRect(fx - 8, fy - 8 - flicker, 16, 8 + flicker);
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillRect(fx - 5, fy - 14 - flicker, 10, 10 + flicker);
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(fx - 2, fy - 10 - flicker, 4, 6);
+
+      requestAnimationFrame(drawScene);
+    }
+
+    initSelects();
+    renderSlots();
+    updateHud();
+    requestAnimationFrame(drawScene);
+  </script>
+</body>
+</html>
